@@ -38,6 +38,14 @@
     // variable.
     "environment_type": "virtualenv",
 
+    // How to launch benchmark processes.  "forkserver" imports the whole
+    // benchmark suite once and forks a worker per benchmark, which is much
+    // faster than the "spawn" default.  It is only safe as long as no
+    // benchmark module fills up SymPy's caches at import time, since every
+    // module's import is then on the critical path of every benchmark --
+    // see the comment above a5000 in benchmarks/core/arit.py.
+    "launch_method": "forkserver",
+
     // the base URL to show a commit for the project.
     "show_commit_url": "http://github.com/sympy/sympy/commit/",
 
