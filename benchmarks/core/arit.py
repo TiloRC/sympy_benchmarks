@@ -8,8 +8,22 @@ x, y, z = symbols('x,y,z')
 p = 3*x**2*y*z**7 + 7*x*y*z**2 + 4*x + x*y**4
 e = (x + y + z + 1)**32
 
-a5000 = symbols("a0:5000")
-sum_a5000 = Add(*a5000);
+# Built without going through Symbol's cache.  ``symbols("a0:5000")`` would
+# register 5000 entries in an LRU that only holds SYMPY_CACHE_SIZE of them
+# (default 1000, see sympy/core/cache.py), evicting the symbols every other
+# benchmark module cached at import time.  Those modules keep their Symbol
+# objects alive in their globals, so after the eviction a second, distinct
+# Symbol object gets created for the same name, and every cache lookup that
+# used to hit by identity now has to fall back to structural comparison.
+# Under launch_method = "forkserver" asv imports the whole suite into one
+# process before forking workers, so this module's import is on the critical
+# path of every other benchmark; measured with timeit, a single extra
+# ``import benchmarks.core.arit`` took core.expand's time_expand_arit from
+# 6.09us to 9.69us.  ``Symbol.__xnew__`` is Symbol's constructor without the
+# cache lookup, so the fixture below is identical but costs no cache entries.
+a5000 = tuple(Symbol.__xnew__(Symbol, "a%d" % i, commutative=True)
+              for i in range(5000))
+sum_a5000 = Add(*a5000)
 
 
 class Time_Arit:
